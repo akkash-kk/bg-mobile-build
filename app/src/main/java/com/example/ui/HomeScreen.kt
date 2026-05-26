@@ -1,6 +1,7 @@
 package com.example.ui
 
 import android.net.Uri
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -49,14 +50,23 @@ fun HomeScreen(
     val context = LocalContext.current
     val projects by viewModel.projectsState.collectAsState()
     
-    var pendingInitialTool by remember { mutableStateOf("remove_bg") }
-    
     // Media Pickers
     val singleImagePicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri: Uri? ->
         if (uri != null) {
-            viewModel.createProjectFromUri(context, uri, pendingInitialTool) {
+            viewModel.createProjectFromUri(context, uri) {
+                onNavigateToEditor()
+            }
+        }
+    }
+
+    // System Content Fallback Picker for single file loads
+    val fallbackSingleImagePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            viewModel.createProjectFromUri(context, uri) {
                 onNavigateToEditor()
             }
         }
@@ -69,10 +79,17 @@ fun HomeScreen(
         floatingActionButton = {
             FloatingActionButton(
                 onClick = {
-                    pendingInitialTool = "remove_bg"
-                    singleImagePicker.launch(
-                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                    )
+                    try {
+                        singleImagePicker.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
+                    } catch (e: Exception) {
+                        try {
+                            fallbackSingleImagePicker.launch("image/*")
+                        } catch (ex: Exception) {
+                            Toast.makeText(context, "No gallery or file manager app available.", Toast.LENGTH_SHORT).show()
+                        }
+                    }
                 },
                 containerColor = BrandPrimary,
                 contentColor = Color.White,
@@ -102,10 +119,17 @@ fun HomeScreen(
             // Large Upload Action Card
             UploadActionCard(
                 onUploadClick = {
-                    pendingInitialTool = "remove_bg"
-                    singleImagePicker.launch(
-                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                    )
+                    try {
+                        singleImagePicker.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
+                    } catch (e: Exception) {
+                        try {
+                            fallbackSingleImagePicker.launch("image/*")
+                        } catch (ex: Exception) {
+                            Toast.makeText(context, "No gallery or file manager app available.", Toast.LENGTH_SHORT).show()
+                        }
+                    }
                 }
             )
 
@@ -125,10 +149,17 @@ fun HomeScreen(
             QuickToolsSection(
                 onNavigateToBulk = onNavigateToBulk,
                 onQuickImport = {
-                    pendingInitialTool = "crop"
-                    singleImagePicker.launch(
-                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                    )
+                    try {
+                        singleImagePicker.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
+                    } catch (e: Exception) {
+                        try {
+                            fallbackSingleImagePicker.launch("image/*")
+                        } catch (ex: Exception) {
+                            Toast.makeText(context, "No gallery or file manager app available.", Toast.LENGTH_SHORT).show()
+                        }
+                    }
                 }
             )
             
@@ -157,7 +188,7 @@ fun HomeGreetingHeader() {
     ) {
         Column {
             Text(
-                text = "$greeting,",
+                text = "$greeting ✨",
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = BrandPrimary,
@@ -165,8 +196,8 @@ fun HomeGreetingHeader() {
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "Welcome to BGWRAP ✨",
-                fontSize = 26.sp,
+                text = "Creative Studio",
+                fontSize = 28.sp,
                 fontWeight = FontWeight.Black,
                 color = BrandSecondary
             )
